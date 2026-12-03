@@ -43,25 +43,21 @@ Play or use +60s to record steps. Pause keeps the same session open. Reset close
 
 Run a single backend worker for one shared local plant. History grows with use. Opening a session detail loads its steps into browser memory. CSV exports stream one row per step. The dashboard's live trend keeps the latest 360 samples. Run backend tests with `python -m unittest -v` from backend and compile the dashboard with `npm run build` from frontend.
 
-## What changed visually
+## 3D plant workspace
 
-- Dark navy/cyan control-room dashboard; angled panels, luminous highlights, compact KPIs and line charts.
-- A large, rotatable Three.js 3D plant scene with concrete base, water bodies, membrane cassette placeholders, railings, pump assemblies and equipment status indicators.
-- The plant is arranged in a diagram-inspired process order: facility lift → coarse screen → grit removal → fine screen, two EQ tanks linked to grit/fine screening, four parallel BNR process trains (anaerobic, pre-anoxic, aerobic, post-anoxic), four membrane tanks, common treated effluent.
-- Moving particles on pipe edges show calculated simulated flow where active. Recycle links are colored separately.
-- Click a tank to inspect its level, COD, TSS and NH4. Switch tag visibility to see the plant more clearly.
-- Dashboard cards for influent/effluent quality, flow and quality history, alarm log, simulated energy, permeate TMP proxies, water mass-balance residual.
-- Tab overlay for advanced process controls, process data and equipment inventory.
-- Fault toggle illustrates a stuck EQ1 displayed sensor (it does not change physics).
-- Scenario comparison runs fresh baseline and lift/aeration failure cases without mutating the active state.
+- The site view follows the supplied drawing and source model. It includes transfer lift and screening, EQ, four BNR–MBR trains, chlorine contact, reject storage, reclaimed water, plant-water service, reuse and injection, plus sludge, air, chemical and odor-control systems.
+- Use **Isometric**, **Plan**, **Process block** or **Facilities** to reposition the camera. **Roof cutaway** exposes rooms 022-101 and 022-102. Toggle colored pipe layers or labels to inspect individual systems. Click an asset or choose it in the equipment register.
+- **Process twin** uses the Python simulation for tank levels, concentrations, recycle flows, wasting, energy, alarms and injection. The two reclaimed tanks show the common simulated outlet storage. The 3.1 MGD cap applies to the treated outlet.
+- **Manual routing scenario** runs locally in the browser. It models shared EQ and reclaimed storage, treatment availability, reuse up to 3.1 MGD and well feed up to 10 MGD. It reports routing shortfalls, influent loads and energy from entered power. Its 7.5 MGD throughput cap and reuse-first routing are scenario assumptions.
+- Both modes have separate play, pause, reset and JSON export. **History** records steps from the process twin. Run `npm test` from `frontend` to check the manual hydraulic balance and scene telemetry.
 
 ## Diagram vs assumptions
 
-The system is a **simulation-based academic prototype**. It does not connect to the actual plant's SCADA or instrumentation. Geometry is engineering-illustrative, not a validated CAD reconstruction. The supplied 66-ft diameter × 15-ft depth tank remains provisionally assigned to EQ Basin 1; the actual equipment attribution is unknown. All other sizes, pump curves/roles, elevations, reaction kinetics, membrane rejection fractions, power estimates and operating setpoints are assumed.
+The system is a **simulation-based academic prototype**. It does not connect to the actual plant's SCADA or instrumentation. Geometry is engineering-illustrative, not a validated CAD reconstruction. The Python model provisionally assigns the reported 66-ft diameter × 15-ft depth to EQ Basin 1. The manual scenario uses that envelope for both EQ basins. The actual equipment attribution is unknown. All other sizes, pump curves/roles, elevations, reaction kinetics, membrane rejection fractions, power estimates and operating setpoints are assumed.
 
 Your supplied reference figures are retained as references rather than forcibly imposed performance outputs: design 7.5 MGD (earlier supplied); reported outlet 3.1 MGD; influent BOD 20–50 mg/L, average 35; influent TSS 5; treated outlet COD 5 and TSS 2 mg/L; electricity reference 19.65 kWh/hr (scope ambiguous). The influent COD 80 mg/L and NH4/NO3 values are assumptions.
 
-Equipment from the diagram **not yet modeled in full physical detail**: mechanical fine/coarse screen mechanics, grit removal dynamics, odor control, RAS splitter-box geometry, multiple separate blower trains, HPA/alum/carbon dosing, citric acid/CIP cleaning equipment, sludge-holding and dewatering systems. The existing simplified process model uses reaction proxies, membrane rejection, recycle loops and wasting sinks; it is not ASM or a calibrated MBR model.
+Screen mechanics, grit removal, disinfection, chemical feeds, CIP, odor control, reject routing and sludge handling are schematic in the 3D workspace. The process simulation uses reaction proxies, membrane rejection, recycle loops and wasting sinks.
 
 ## Simulation engineering details
 
@@ -73,7 +69,6 @@ Equipment from the diagram **not yet modeled in full physical detail**: mechanic
 - BOD/COD biological removal uses assumed first-order rates for both soluble and particulate mass. The membranes retain 99.98% of advected TSS and particulate COD/BOD. The soluble organic fractions pass. Particulate inputs use the declared design-basis assumptions in [DESIGN_BASIS.md](DESIGN_BASIS.md). No rigorous fouling pressure-network solver is used.
 - A 3.1 MGD limit caps total permeate request; model transfer is further limited by available tank volume and outlet storage.
 - The treated-water holding tank discharges to an injection well modeled as a downstream sink. The supplied well maximum is 10 MGD. Simulated injection equals treated discharge and is limited by available water and the existing 3.1 MGD outlet cap. The well panel shows capacity, simulated flow, and capacity used. The model includes no well pressure, depth, or formation data.
-- The 3D scene includes a drawing-based cutaway of blower room 022-101 and electrical room 022-102, five blower footprints, three overhead doors, and schematic process access stairs, guardrails, lights, and a canopy. Use **Facilities** for a closer view and **Cutaway** to switch between the room layout and exterior. The wellhead and site placement are illustrative.
 - The baseline uses a 2,063.571 US gal/min permeate request and a 390 US gal/min equalization return request. The wasting ratio of 0.006719201 yields about 37.628 US gal/min of sludge wasting and 1,862.372 US gal/min of treated flow at 1,900 US gal/min influent.
 - Pump and blower energy use illustrative head, efficiency and power parameters. Recycle power uses actual transferred recycle flow. Compare accumulated energy across equal elapsed intervals. Do not use numerical results for plant compliance or operational decisions.
 - Mass and pollutant-balance diagnostics are provided for auditing numerical behavior.

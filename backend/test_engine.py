@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from engine import Twin,Controls,SPEC,FIELDS,MGD_GPM
 class Tests(unittest.TestCase):
  def test_conservation(self):
@@ -12,6 +13,23 @@ class Tests(unittest.TestCase):
   t=Twin()
   for _ in range(20):s=t.step(Controls(permeate_gpm=6000))
   self.assertLessEqual(s['flows_gpm'].get('treated_out',0),3.1*MGD_GPM+1)
+ def test_injection_well_receives_treated_discharge(self):
+  twin = Twin()
+  self.assertEqual(twin.snapshot()['injection_well']['max_capacity_mgd'], 10)
+  self.assertEqual(twin.snapshot()['injection_well']['flow_gpm'], 0)
+  sample = twin.step(Controls())
+  well = sample['injection_well']
+  self.assertGreater(well['flow_gpm'], 0)
+  self.assertEqual(well['flow_gpm'], sample['flows_gpm']['treated_out'])
+  self.assertAlmostEqual(well['capacity_used_pct'], 100 * well['flow_gpm'] / (10 * MGD_GPM), places=2)
+  self.assertEqual(twin.reset()['injection_well']['capacity_used_pct'], 0)
+
+ def test_injection_capacity_limits_discharge_when_upstream_cap_is_higher(self):
+  with patch('engine.TREATED_OUTLET_MGD', 12):
+   sample = Twin().step(Controls(dt_s=5))
+  self.assertAlmostEqual(sample['injection_well']['flow_gpm'], 10 * MGD_GPM, places=2)
+  self.assertEqual(sample['injection_well']['capacity_used_pct'], 100)
+  self.assertAlmostEqual(sample['mass_balance_m3'], 0)
  def test_off(self):
   s=Twin().step(Controls(lift_on=False))
   self.assertEqual(s['flows_gpm'].get('lift_pumps',0),0)

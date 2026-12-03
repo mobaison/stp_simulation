@@ -8,6 +8,8 @@ from collections import defaultdict
 
 GPM = 0.003785411784/60
 MGD_GPM = 1_000_000/1440
+TREATED_OUTLET_MGD = 3.1
+INJECTION_WELL_MAX_MGD = 10.
 FIELDS=('bod','cod','tss','nh4','no3')
 DEFAULT={'bod':35.,'cod':80.,'tss':5.,'nh4':24.,'no3':1.}
 # EPA Technical Guidance Manual, Book II, Table A-6 (medium-strength raw sewage).
@@ -210,6 +212,9 @@ class Twin:
         inlet={'bod':c.inlet_bod,'cod':c.inlet_cod,'tss':c.inlet_tss,'nh4':c.inlet_nh4,'no3':c.inlet_no3}
         self.splits = {v: min(1., self.particulate_multiplier * particulate_fraction(v, inlet[v], inlet['tss']))
                        for v in ORGANICS}
+        permeate_request_gpm = min(c.permeate_gpm, TREATED_OUTLET_MGD * MGD_GPM)
+        # The well receives the outlet discharge as a downstream sink.
+        discharge_limit_gpm = min(TREATED_OUTLET_MGD, INJECTION_WELL_MAX_MGD) * MGD_GPM
         recycle_m3 = 0.
         count=max(1,int(c.dt_s/5+.999999));dt=c.dt_s/count
         for _ in range(count):
@@ -245,15 +250,15 @@ class Twin:
                     recycle_m3 += self.move(f'mbr{i}',f'ana{i}',c.arcy_ratio*feed,f'arcy{i}')
                     recycle_m3 += self.move(f'mbr{i}',f'aero{i}',c.ras_ratio*feed,f'ras{i}')
                 wasted+=self.move(f'mbr{i}',None,c.wasting_ratio*feed,f'waste{i}')
-                limited=min(c.permeate_gpm,3.1*MGD_GPM)/4
+                limited=permeate_request_gpm/4
                 factor=permeate_fraction(c.fouling,c.air_scour)
                 q=limited*factor if c.permeate_on else 0.
                 flow=self.move(f'mbr{i}','outlet',q*GPM*dt,f'permeate{i}',self.membrane_retention)
                 self.tmp[str(i)]=round(7+22*c.fouling+3*(flow/GPM/dt/max(1,limited)),2)
                 for prefix in ('ana','pre','aero','post'):self.process(f'{prefix}{i}',dt/3600,c.aeration,nitrification_factor)
-            self.move('outlet',None,3.1*MGD_GPM*GPM*dt,'treated_out')
+            self.move('outlet',None,discharge_limit_gpm*GPM*dt,'treated_out')
             pump_kw=1000*9.81*(pumped/dt)*14/(.72*1000)
-            membrane_kw=1000*9.81*(min(c.permeate_gpm,3.1*MGD_GPM)*GPM)*10/(.65*1000) if c.permeate_on else 0
+            membrane_kw=1000*9.81*(permeate_request_gpm*GPM)*10/(.65*1000) if c.permeate_on else 0
             energy+=(pump_kw+membrane_kw+18*c.aeration+12*c.air_scour)*dt/3600
         self.last_recycle_power_kw = recycle_power_kw(recycle_m3 / (GPM * c.dt_s))
         energy += self.last_recycle_power_kw * c.dt_s / 3600
@@ -290,6 +295,7 @@ class Twin:
         return self.snapshot()
     def quality(self,key):return {v:round(self.concentration(key,v),3) for v in FIELDS}
     def snapshot(self):
+        injection_gpm = self.flows.get('treated_out', 0.)
         return {'time_s':self.elapsed,'energy_kwh':round(self.energy,4),'step_energy_kwh':round(self.last_energy,4),
                 'recycle_power_kw':self.last_recycle_power_kw,
                 'tanks':{s.key:{'name':s.name,'pct':round(100*self.volume[s.key]/s.cap,2),'level_m':round(self.volume[s.key]/s.area,3),'volume_m3':round(self.volume[s.key],3),'quality':self.quality(s.key),'role':s.role} for s in VESSELS},
@@ -297,4 +303,9 @@ class Twin:
                 'effluent_quality':self.effluent_quality,
                 'permeate_tss_mg_l':self.permeate_tss_mg_l,
                 'quality_balance_kg':self.quality_error,'membrane_tmp_kpa':self.tmp,'rejected_m3':round(self.rejected,3),'sludge_waste_m3':round(self.wasted,3),
-                'reference':{'plant_mgd':7.5,'outlet_mgd':3.1,'outlet_cod':5,'outlet_tss':2,'electricity_kwh_per_hr':19.65},'uncalibrated':True}
+                'injection_well':{
+                    'max_capacity_mgd': INJECTION_WELL_MAX_MGD,
+                    'flow_gpm': injection_gpm,
+                    'capacity_used_pct': round(100 * injection_gpm / (INJECTION_WELL_MAX_MGD * MGD_GPM), 2),
+                },
+                'reference':{'plant_mgd':7.5,'outlet_mgd':TREATED_OUTLET_MGD,'outlet_cod':5,'outlet_tss':2,'electricity_kwh_per_hr':19.65},'uncalibrated':True}
