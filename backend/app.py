@@ -14,7 +14,7 @@ from facilities import FacilityControls
 from engine import BALANCED_EQ_RETURN_GPM, BALANCED_PERMEATE_GPM, DEFAULT_WASTING_RATIO, Twin, Controls
 
 app=FastAPI(title='BNR-MBR Smart STP Digital Twin')
-app.add_middleware(CORSMiddleware,allow_origins=['http://localhost:5173','http://127.0.0.1:5173'],allow_methods=['*'],allow_headers=['*'])
+app.add_middleware(CORSMiddleware,allow_origins=['http://localhost:5173','http://127.0.0.1:5173', 'https://stp-simulation.vercel.app'],allow_methods=['*'],allow_headers=['*'])
 root = Path(__file__).resolve().parent
 load_dotenv(root / '.env', override=True)
 recorder = Recorder(os.environ.get('STP_HISTORY_DB', root / 'history' / 'sessions.sqlite3'))
