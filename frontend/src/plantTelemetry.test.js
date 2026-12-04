@@ -37,3 +37,20 @@ test('manual scenario uses its own levels and branch flows', () => {
   assert.equal(rates[routes.find(route => route.manualRate === 'injection').id], 0);
   assert.equal(rates[routes.find(route => route.manualRate === 'reuse').id], 3.1);
 });
+
+test('facility telemetry supplies separate tank levels and actual powered rates', () => {
+  const facility = {service_rates: {scour1_m3_h: 120, hypo_kg_h: 0.2}, power_kw: {'Facility lift': 18}};
+  const snapshot = {
+    facility,
+    tanks: {reclaimed1: {pct: 20}, reclaimed2: {pct: 52}},
+    flows_gpm: {injection: MGD_GPM / 2, treated_out: MGD_GPM},
+  };
+  const {levels, rates} = sceneTelemetry(snapshot, null, {air_scour: 1.5});
+  const rate = name => rates[routes.find(route => route.facilityRate === name).id];
+  assert.equal(levels['RW-1'], .2);
+  assert.equal(levels['RW-2'], .52);
+  assert.equal(rate('injection'), .5);
+  assert.equal(rate('@scour1_m3_h'), 120 / 450);
+  assert.equal(rate('@hypo_kg_h'), .2);
+  assert.equal(rate('!Facility lift'), 1);
+});

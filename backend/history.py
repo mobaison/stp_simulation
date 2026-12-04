@@ -9,7 +9,7 @@ from itertools import chain
 from pathlib import Path
 from uuid import uuid4
 
-from engine import FIELDS
+from engine import FACILITY_VESSELS, FIELDS
 
 
 def now():
@@ -91,7 +91,15 @@ def csv_lines(steps):
                'alerts': ' | '.join(snap['alerts']), 'new_alerts': ' | '.join(step['new_alerts'])}
         quality = snap.get('effluent_quality', {})
         row.update({k+'_mg_L': quality.get(k) for k in FIELDS})
-        row.update({'control_'+k: v for k, v in step['controls'].items()})
+        row.update({'control_'+k: v for k, v in step['controls'].items() if k != 'facility'})
+        facility_settings = step['controls'].get('facility')
+        facility = snap.get('facility')
+        row['control_facility'] = json.dumps(facility_settings) if facility_settings else None
+        row['facility_power_kW'] = facility['total_kw'] if facility else None
+        row['facility_service_rates'] = json.dumps(facility['service_rates']) if facility else None
+        for k in ('plant_water', 'reuse', 'injection', 'dewater_feed', 'filtrate_return', 'cake'):
+            row[k+'_gpm'] = snap['flows_gpm'].get(k, 0.) if facility else None
+        row.update({v.key + '_level_pct': snap['tanks'].get(v.key, {}).get('pct') for v in FACILITY_VESSELS})
         row.update({k+'_level_pct': v['pct'] for k, v in snap['tanks'].items()})
         row.update({'tmp_'+str(k)+'_kPa': v for k, v in snap['membrane_tmp_kpa'].items()})
         return row

@@ -47,7 +47,7 @@ Run a single backend worker for one shared local plant. History grows with use. 
 
 - The site view follows the supplied drawing and source model. It includes transfer lift and screening, EQ, four BNR–MBR trains, chlorine contact, reject storage, reclaimed water, plant-water service, reuse and injection, plus sludge, air, chemical and odor-control systems.
 - Use **Isometric**, **Plan**, **Process block** or **Facilities** to reposition the camera. **Roof cutaway** exposes rooms 022-101 and 022-102. Toggle colored pipe layers or labels to inspect individual systems. Click an asset or choose it in the equipment register.
-- **Process twin** uses the Python simulation for tank levels, concentrations, recycle flows, wasting, energy, alarms and injection. The two reclaimed tanks show the common simulated outlet storage. The 3.1 MGD cap applies to the treated outlet.
+- **Process twin** uses the Python simulation for tank levels, concentrations, recycle flows, wasting, energy, alarms and injection. In the interactive twin, click equipment or open **Services** to operate the facilities. Settings take effect on the next simulation step. The 3.1 MGD outlet cap is shared across plant-water, reuse and well demand, in that priority order.
 - **Manual routing scenario** runs locally in the browser. It models shared EQ and reclaimed storage, treatment availability, reuse up to 3.1 MGD and well feed up to 10 MGD. It reports routing shortfalls, influent loads and energy from entered power. Its 7.5 MGD throughput cap and reuse-first routing are scenario assumptions.
 - Both modes have separate play, pause, reset and JSON export. **History** records steps from the process twin. Run `npm test` from `frontend` to check the manual hydraulic balance and scene telemetry.
 
@@ -57,7 +57,9 @@ The system is a **simulation-based academic prototype**. It does not connect to 
 
 Your supplied reference figures are retained as references rather than forcibly imposed performance outputs: design 7.5 MGD (earlier supplied); reported outlet 3.1 MGD; influent BOD 20–50 mg/L, average 35; influent TSS 5; treated outlet COD 5 and TSS 2 mg/L; electricity reference 19.65 kWh/hr (scope ambiguous). The influent COD 80 mg/L and NH4/NO3 values are assumptions.
 
-Screen mechanics, grit removal, disinfection, chemical feeds, CIP, odor control, reject routing and sludge handling are schematic in the 3D workspace. The process simulation uses reaction proxies, membrane rejection, recycle loops and wasting sinks.
+The interactive facility model adds TSS capture proxies at the screens and grit chamber, separate contact and reclaimed tanks, dissolved oxygen and alkalinity, chemical stocks and dose rates, RAS split, sludge holding and dewatering, reject return, water delivery, odor ventilation and electrical demand. A supply outage stops modeled powered equipment. The browser sends a `facility` object to enable these calculations. Omitting it preserves the original process basis for research runs and older clients. Historical benchmark numbers in this README refer to that original basis.
+
+The new reaction model uses the oxidation-only oxygen and alkalinity factors from the [EPA Nutrient Control Design Manual](https://www.epa.gov/sustainable-water-infrastructure/nutrient-control-design-manual). Air capacity, oxygen transfer, chemical decay, phosphate precipitation, odor indices, sludge capture and equipment loads use illustrative parameters. Contact time and chlorine residual are simulated indicators. Pathogen inactivation, odor concentrations, individual motor starting behavior and well hydraulics require additional models and field data.
 
 ## Simulation engineering details
 

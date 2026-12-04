@@ -131,8 +131,9 @@ def answer(message, history, snapshot, controls, return_provider=False):
         '6. Describe only controls present in the supplied configuration. You cannot change controls directly. '
         'Tank quality and effluent_quality are in mg/L. Use effluent_quality for '
         'the most recent discharge interval. Null means there was no discharge sample. '
-        'The injection well maximum is a project capacity figure. Its simulated flow equals '
-        'treated discharge and is subject to the upstream outlet cap. '
+        'The injection well maximum is a project capacity figure. Read its flow from injection_well. '
+        'With facility mode enabled, treated_out combines plant water, reuse and well discharge. '
+        'Facility dissolved oxygen, residual chlorine, odor and equipment loads are illustrative simulation outputs. '
         'Last applied controls and state: '
         + json.dumps([controls, context])
     )

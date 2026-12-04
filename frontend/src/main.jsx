@@ -4,6 +4,7 @@ import {Activity, AlertTriangle, BarChart3, Boxes, Clock3, Cpu, Droplets, FlaskC
 import './style.css';
 import {API, Assistant, History} from './Operations';
 import PlantWorkspace from './PlantWorkspace';
+import {facilityDefaults} from './FacilityControls';
 import {assets, colors as pipeColors, systems} from './plantLayout';
 import {MGD_GPM} from './plantTelemetry';
 
@@ -49,7 +50,7 @@ function ActiveAlarms({alerts}) {
   const [expanded,setExpanded] = useState(false);
   return <div className={'active-alarms'+(expanded?' expanded':'')}>
     <button type="button" aria-controls="active-alarm-preview" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)} onKeyDown={e=>{if(e.key==='Escape')setExpanded(false)}}>
-      <Metric name="ACTIVE ALARMS" value={alerts.length} unit="" accent={alerts.length?'#ff936f':'#4bedbd'}/>
+      <Metric name="ACTIVE ALARMS" value={alerts.length} unit="" accent={alerts.length?'var(--warning)':'var(--primary)'}/>
     </button>
     <div id="active-alarm-preview" className="alarm-preview"><AlarmList alerts={alerts}/></div>
   </div>;
@@ -64,12 +65,15 @@ function EquipmentInventory({onSelect}) {
   </div>;
 }
 
-function MiniTrend({data,keys=['cod','bod'],height=116}){const d=(data||[]).slice(-90);if(d.length<2)return <div className="chart-empty">Start simulation to populate the live trend</div>;const max=Math.max(1,...d.flatMap(p=>keys.map(k=>+p[k]||0)));const colors=['#26cbff','#eebd68','#41e5bd'];return <svg className="mini-trend" viewBox={`0 0 500 ${height}`} preserveAspectRatio="none">{[.15,.42,.69,.96].map((v,i)=><line key={i} x1="4" x2="496" y1={v*height} y2={v*height} stroke="#1c4569" strokeWidth="1" strokeDasharray="3 5"/>)}{keys.map((k,j)=><path key={k} fill="none" stroke={colors[j]} strokeWidth="2.4" d={d.map((v,i)=>v[k] == null ? '' : `${d[i-1]?.[k] == null ? 'M' : 'L'}${5+i*490/(d.length-1)},${height-8-v[k]/max*(height-20)}`).join(' ')}/>)}</svg>}
+function MiniTrend({data,keys=['cod','bod'],height=116}){const d=(data||[]).slice(-90);if(d.length<2)return <div className="chart-empty">Start simulation to populate the live trend</div>;const max=Math.max(1,...d.flatMap(p=>keys.map(k=>+p[k]||0)));const colors=['#197a86','#a3651b','#29775a'];return <svg className="mini-trend" viewBox={`0 0 500 ${height}`} preserveAspectRatio="none">{[.15,.42,.69,.96].map((v,i)=><line key={i} x1="4" x2="496" y1={v*height} y2={v*height} stroke="#d2dfda" strokeWidth="1" strokeDasharray="3 5"/>)}{keys.map((k,j)=><path key={k} fill="none" stroke={colors[j]} strokeWidth="2.4" d={d.map((v,i)=>v[k] == null ? '' : `${d[i-1]?.[k] == null ? 'M' : 'L'}${5+i*490/(d.length-1)},${height-8-v[k]/max*(height-20)}`).join(' ')}/>)}</svg>}
 function Panel({title,icon:Icon,children,action}){return <section className="data-panel"><div className="panel-title"><div className="panel-title-left"><span className="title-corner"/>{Icon&&<Icon size={15}/>}<h2>{title}</h2></div>{action||<span className="panel-dash"/>}</div><div className="panel-content">{children}</div></section>}
 const fmt=(v,d=1)=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
-function Metric({name,value,unit,accent}){return <div className="metric"><div className="metric-label">{name}</div><div className="metric-value" style={{color:accent||'#81eaff'}}>{value}<small>{unit}</small></div></div>}
+function Metric({name,value,unit,accent}){return <div className="metric"><div className="metric-label">{name}</div><div className="metric-value" style={{color:accent||'var(--ink)'}}>{value}<small>{unit}</small></div></div>}
 function ControlSlider({title,value,onChange,max,min=0,step=1,units=''}){return <div className="setting"><div className="setting-head"><span>{title}</span><b>{step<1?Number(value).toFixed(2):fmt(value,0)}{units}</b></div><input type="range" aria-label={title} max={max} min={min} step={step} value={value} onChange={e=>onChange(+e.target.value)}/></div>}
-function App(){const [data,setData]=useState(null),[controls,setControls]=useState(DEFAULT),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(60),[tab,setTab]=useState('monitor'),[selection,setSelection]=useState({id:'BNR1-AE', revision:0}),[manual,setManual]=useState(false),[appliedControls,setAppliedControls]=useState(null),[fault,setFault]=useState(false),[error,setError]=useState(''),[comparison,setComparison]=useState(null),[comparing,setComparing]=useState(false);const pendingStep=useRef(null),resetting=useRef(false),busy=useRef(false),cRef=useRef(controls);cRef.current=controls;const set=(key,value)=>setControls(p=>({...p,[key]:value}));
+function App(){const [data,setData]=useState(null),[controls,setControls]=useState(() => ({...DEFAULT, facility: facilityDefaults})),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(60),[tab,setTab]=useState('monitor'),[selection,setSelection]=useState({id:'BNR1-AE', revision:0}),[manual,setManual]=useState(false),[appliedControls,setAppliedControls]=useState(null),[fault,setFault]=useState(false),[error,setError]=useState(''),[comparison,setComparison]=useState(null),[comparing,setComparing]=useState(false);const pendingStep=useRef(null),resetting=useRef(false),busy=useRef(false),cRef=useRef(controls);cRef.current=controls;const set=(key,value)=>setControls(p=>({...p,[key]:value}));
+const updateFacility = (key, value) => setControls(previous => ({
+  ...previous, facility: {...previous.facility, [key]: value},
+}));
 const selectAsset = React.useCallback(id => setSelection(previous => ({id, revision: previous.revision + 1})), []);
 function selectStream(streamType){
   const concentrations = STREAM_PRESETS[streamType].concentrations;
@@ -80,7 +84,10 @@ function selectStream(streamType){
   }));
 }
 async function call(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error(await r.text());return r.json()}
-async function step(dt){if(busy.current||resetting.current)return;busy.current=true;try{const submitted={...cRef.current,dt_s:dt};pendingStep.current=call('/step',submitted);setData(await pendingStep.current);setAppliedControls(submitted);setError('')}catch(e){setPlaying(false);setError('Simulation backend: '+e.message)}finally{busy.current=false}}
+async function step(dt){if(busy.current||resetting.current)return;busy.current=true;try{const submitted={...cRef.current,dt_s:dt};pendingStep.current=call('/step',submitted);setData(await pendingStep.current);setAppliedControls(submitted);
+if (submitted.facility.refill) {
+  setControls(previous => ({...previous, facility: {...previous.facility, refill: false}}));
+}setError('')}catch(e){setPlaying(false);setError('Simulation backend: '+e.message)}finally{busy.current=false}}
 async function reset(){setPlaying(false);if(resetting.current)return;resetting.current=true;try{await pendingStep.current?.catch(()=>{});setData(await call('/reset'));setAppliedControls(null);setComparison(null);setError('')}catch(e){setError(e.message)}finally{resetting.current=false}}
 async function compare(){setComparing(true);try{setComparison(await call('/compare',{baseline:{...cRef.current,dt_s:60},failure:{...cRef.current,lift_on:false,aeration:0,dt_s:60},steps:60}));setError('')}catch(e){setError(e.message)}finally{setComparing(false)}}
 useEffect(()=>{fetch(API+'/state').then(r=>{if(!r.ok)throw Error('Backend unavailable');return r.json()}).then(setData).catch(()=>setError('Start the Python backend: uvicorn app:app --reload --port 8000'))},[]);
@@ -95,7 +102,7 @@ function selectEquipment(key) {
 return <div className="screen"><header className="masthead"><div className="identity"><div className="logo"><Droplets size={25}/></div><div><div className="brand">STP <span>DIGITAL TWIN</span></div><small>BNR–MBR WASTEWATER TREATMENT PLATFORM</small></div></div><nav>{[{key:'monitor',name:'LIVE MONITORING',icon:Activity},{key:'control',name:'PROCESS CONTROL',icon:SlidersHorizontal},{key:'data',name:'PROCESS DATA',icon:BarChart3},{key:'equipment',name:'EQUIPMENT',icon:Boxes},{key:'history',name:'HISTORY',icon:Clock3}].map(({key,name,icon:Icon})=><button key={key} onClick={()=>{if(key==='control'||key==='data')setManual(false);setTab(key)}} className={tab===key?'nav-active':''}><Icon size={14}/>{name}</button>)}</nav><div className="clock"><div>{new Date().toLocaleTimeString('en-GB',{hour12:false,timeZone:'Asia/Kolkata'})}</div><small>{manual ? 'MANUAL ROUTING SCENARIO' : `SIMULATED ${fmt(elapsed/3600,2)} HRS · ${playing?'RUNNING':'PAUSED'}`}</small></div></header>
 {!manual && <div className="topline"><div><span className={data ? "signal" : "signal signal-idle"}/> {data ? "PROCESS TWIN CONNECTED" : "PROCESS TWIN DISCONNECTED"} <span className="top-sep">/</span> SIMULATION-BASED <span className="top-sep">/</span> <span className="assumption">UNVALIDATED ENGINEERING ASSUMPTIONS</span></div><div>PROCESS CAPACITY REFERENCE <b>7.5 MGD</b> · OUTLET REFERENCE <b>3.1 MGD</b></div></div>}
 <PlantWorkspace snapshot={data} {...{appliedControls, playing, setPlaying, reset, speed, setSpeed, manual, setManual}}
-  stepTwin={step} error={error} selected={selection.id} selectionRevision={selection.revision} setSelected={selectAsset} stuckLevel={fault}/>
+  facilityControls={controls.facility} updateFacility={updateFacility} stepTwin={step} error={error} selected={selection.id} selectionRevision={selection.revision} setSelected={selectAsset} stuckLevel={fault}/>
 {!manual && <div className="dashboard-grid"><div className="left-stack">
 {well && <Panel title="INJECTION WELL" icon={Droplets}>
   <div className="panel-metrics">

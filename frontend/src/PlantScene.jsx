@@ -69,9 +69,9 @@ function Building({a,roof}) {
     </>}
   </>;
 }
-const Asset = memo(function Asset({a,level,selected,onSelect,roof}) {
+const Asset = memo(function Asset({a,level,selected,onSelect,roof,offline}) {
   const {x,z,w,d,h,type,system,id}=a;
-  const color=colors[system];
+  const color=offline ? '#9a6972' : colors[system];
   const waterY=.21+(h-.33)*(level ?? .74);
   const basin=['screen','basin','membrane','baffle'].includes(type);
   return <group position={[x,0,z]} onClick={e=>{e.stopPropagation();onSelect(a);}} onPointerOver={e=>{e.stopPropagation();document.body.style.cursor='pointer'}} onPointerOut={()=>{document.body.style.cursor='auto'}}>
@@ -133,7 +133,7 @@ const Flow = memo(function Flow({route,rate,playing}) {
   });
   const color=colors[route.system];
   return <group>
-    {segments.map(({a,b},i)=><Bar key={i} a={a} b={b} color={color} r={route.manualRate || route.twinRate ? .15 : .095}/>)}
+    {segments.map(({a,b},i)=><Bar key={i} a={a} b={b} color={color} r={route.manualRate || route.twinRate || route.facilityRate ? .15 : .095}/>)}
     {rate>0&&<mesh ref={bead} position={route.points[0]}><sphereGeometry args={[.28,10,8]}/><meshBasicMaterial color="#ffefae"/></mesh>}
   </group>;
 });
@@ -166,7 +166,7 @@ const signs=[
   [-7,10,15,'BNR trains 1–4'],[24,10,15,'Membranes 1–4'],[49,6,2,'Chlorine contact'],
   [-1,8,-28,'Blower / electrical'],[7,6,33,'Sludge holding'],[60,6,17,'Reclaimed storage','RW-1'],[73,4,29,'Injection well','WELL'],[-48,7,-19,'Odor control'],[49,4,-18,'Reject pond'],[80,4,12,'Reuse','REUSE']
 ];
-export default function PlantScene({levels, rates, playing, view, layers, labels, cutaway, selected, onSelect}) {
+export default function PlantScene({levels, rates, playing, view, layers, labels, cutaway, selected, onSelect, disabled = []}) {
   return <Canvas shadows dpr={[1,1.6]} camera={{fov:48,near:.15,far:440,position:[89,104,119]}} fallback={<p>WebGL is required to open the model.</p>}>
     <color attach="background" args={['#e1e9e9']}/>
     <fog attach="fog" args={['#e1e9e9',165,360]}/>
@@ -188,7 +188,7 @@ export default function PlantScene({levels, rates, playing, view, layers, labels
     <Box at={[-1,6.45,-21]} size={[27,.21,4.6]} color={trim}/>
     {routes.filter(r=>layers[r.system]).map(r=><Flow key={r.id} route={r} rate={rates[r.id]} playing={playing}/>)}
     {assets.filter(a=>cutaway || (a.type!=='room' && !a.id.startsWith('PROC-B-'))).map(a=>
-      <Asset key={a.id} a={a} level={levels[a.id]} selected={selected===a.id} onSelect={onSelect} roof={!cutaway}/>)}
+      <Asset key={a.id} a={a} level={levels[a.id]} selected={selected===a.id} offline={disabled.includes(a.id)} onSelect={onSelect} roof={!cutaway}/>)}
     {labels&&signs.filter(([, , , , assetId])=>assetId!==selected).map(([x,y,z,name])=><Html key={name} center position={[x,y,z]} zIndexRange={[6,0]} pointerEvents="none"><div className="plant-map-tag">{name}</div></Html>)}
   </Canvas>;
 }

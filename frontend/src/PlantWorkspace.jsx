@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import PlantScene from './PlantScene';
+import {FacilityEquipment, FacilityMeters} from './FacilityControls';
 import {assets, assetsById, colors, rooms, systems} from './plantLayout.js';
 import {defaults, eqCapacity, initial, plant, step, storageCapacity} from './hydraulicScenario.js';
 import {assetTelemetry, MGD_GPM, sceneTelemetry} from './plantTelemetry.js';
@@ -55,7 +56,7 @@ function EquipmentDetails({asset, snapshot, manual, stuckLevel}) {
       ...(asset.id === 'REUSE' && manual ? [['Reuse delivery', MGD(manual.rates?.reuse ?? 0)]] : []),
     ]}/>
     {asset.note && <p>{asset.note}</p>}
-    {!water && !room && asset.id !== 'WELL' && !(asset.id === 'REUSE' && manual)
+    {manual && !water && !room && asset.id !== 'WELL' && !(asset.id === 'REUSE' && manual)
       && <p>Schematic equipment. Individual equipment readings are unavailable in this mode.</p>}
     {asset.type === 'pump' && <p>Reported plant pump ratings are 6,000 and 1,500 gpm. Individual duty points are unconfirmed.</p>}
   </>;
@@ -111,10 +112,10 @@ function ModelBasis({manual}) {
       <p>Both EQ basins use the 66 ft × 15 ft envelope provisionally. The combined reclaimed operating capacity is assumed to be 0.40 MG.</p>
       <p>BOD and TSS inputs report influent loads. The scenario integrates entered power and omits biological treatment, process transit time and effluent quality prediction.</p>
     </> : <>
-      <p>The process twin supplies tank levels, constituent concentrations, recycle and wasting flows, and an injection-well discharge. It uses 3.1 MGD as the treated outlet cap.</p>
-      <p>Both reclaimed tanks display the twin’s common outlet storage. The chlorine contact tanks are schematic pass-throughs in this mode.</p>
+      <p>The process twin calculates tank levels, treatment, air transfer, chemical usage, sludge handling, water routing and electrical demand. Plant water, reuse and injection share a 3.1 MGD outlet limit.</p>
+      <p>Contact and reclaimed tanks are modeled separately. Residual chlorine, dissolved oxygen, nutrient removal and odor use simplified models. Residual and contact time do not establish disinfection performance.</p>
     </>}
-    <p>Equipment envelopes and pipe elevations are schematic. Flow markers show direction and activity. Chemical dosing, disinfection, reject return, odor control, plant-water service and dewatering are drawn as system references.</p>
+    <p>Equipment envelopes, pipe elevations, equipment curves and chemistry coefficients are illustrative. Flow markers indicate direction and activity. Plant measurements and equipment specifications are needed for calibration.</p>
     <h3>Reported plant references</h3>
     <Readings items={[
       ['Circular tank', `${plant.diameterFt} ft Ø × ${plant.depthFt} ft`],
@@ -139,7 +140,7 @@ function downloadRun(filename, payload) {
 
 export default function PlantWorkspace({
   snapshot, appliedControls, playing, setPlaying, reset, stepTwin, speed, setSpeed, error,
-  selected, selectionRevision, setSelected, stuckLevel, manual, setManual,
+  selected, selectionRevision, setSelected, stuckLevel, manual, setManual, facilityControls, updateFacility,
 }) {
   const [view, setView] = useState({mode: 'iso'});
   const [cutaway, setCutaway] = useState(false);
@@ -228,7 +229,7 @@ export default function PlantWorkspace({
           </div>
         </nav>
         <div className="plant-canvas" aria-label="Interactive 3D plant model">
-          <PlantScene {...{levels, rates, view, layers, labels, cutaway, selected}} playing={active} onSelect={inspect}/>
+          <PlantScene {...{levels, rates, view, layers, labels, cutaway, selected}} disabled={manual ? undefined : snapshot?.facility?.disabled} playing={active} onSelect={inspect}/>
           <div className="plant-hint">Drag to orbit · Right-drag to pan · Scroll to zoom</div>
         </div>
         <div className="plant-buttons plant-layers" aria-label="Pipe layers">
@@ -242,7 +243,7 @@ export default function PlantWorkspace({
         <nav className="plant-buttons plant-tabs" aria-label="Inspector sections">
           {Object.entries(manual
             ? {scenario: 'Scenario', equipment: 'Equipment', basis: 'Model basis'}
-            : {equipment: 'Equipment', basis: 'Model basis'}).map(([key,label]) =>
+            : {equipment: 'Equipment', services: 'Services', basis: 'Model basis'}).map(([key,label]) =>
             <button key={key} aria-pressed={pane === key} onClick={() => setInspector(key)}>{label}</button>)}
         </nav>
         <div className="plant-inspector-body">
@@ -256,7 +257,10 @@ export default function PlantWorkspace({
             </select>
             <EquipmentDetails asset={selectedAsset} snapshot={manual ? null : snapshot}
               manual={manual ? run : null} stuckLevel={stuckLevel}/>
+            {!manual && selectedAsset && <FacilityEquipment key={selected} asset={selectedAsset}
+              controls={facilityControls} update={updateFacility} snapshot={snapshot}/>}
           </>}
+          {pane === 'services' && <FacilityMeters snapshot={snapshot} selectEquipment={id => inspect(assetsById[id])}/>}
           {pane === 'scenario' && <RoutingInputs {...{inputs, setInputs, run}}/>}
           {pane === 'basis' && <ModelBasis manual={manual}/>}
           {!manual && error && <p className="plant-shortfall" role="alert">{error}</p>}

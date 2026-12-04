@@ -1,11 +1,11 @@
 .plant-workspace {
-  --plant-ink: #1b3739;
-  --plant-muted: #4f6666;
-  --plant-line: #d5dfdb;
+  --plant-ink: var(--ink);
+  --plant-muted: var(--muted);
+  --plant-line: var(--line);
   margin: 10px 0 16px;
-  border: 1px solid #c7d4cf;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #edf1ef;
+  background: var(--page);
   color: var(--plant-ink);
 }
 
@@ -22,8 +22,8 @@
 
 .plant-workspace-head {
   padding: 14px 17px;
-  background: #17343a;
-  color: #f4faf9;
+  background: var(--header);
+  color: var(--header-ink);
   border-radius: 11px 11px 0 0;
 }
 
@@ -37,29 +37,29 @@
   padding: 6px 9px;
   border: 1px solid var(--plant-line);
   border-radius: 5px;
-  background: #f8faf9;
-  color: #29464a;
+  background: var(--surface-subtle);
+  color: var(--ink);
   font-size: 12px;
 }
 
 .plant-workspace button:hover:not(:disabled) {
-  border-color: #598b85;
+  border-color: var(--primary);
 }
 
 .plant-workspace button[aria-pressed=true] {
-  border-color: #afd1c9;
-  background: #dceee9;
-  color: #164741;
+  border-color: var(--mint-line);
+  background: var(--mint);
+  color: var(--ink);
 }
 
 .plant-workspace-head button[aria-pressed=false] {
-  border-color: #567479;
-  background: #21444b;
-  color: #ecf7f5;
+  border-color: var(--line);
+  background: var(--header-control);
+  color: var(--header-ink);
 }
 
 .plant-workspace :is(input, button, select):focus-visible {
-  outline: 2px solid #21786d;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -69,7 +69,7 @@
   gap: 8px;
   padding: 11px 17px;
   border-bottom: 1px solid var(--plant-line);
-  background: #f9fcfa;
+  background: var(--surface-subtle);
 }
 
 .plant-kpis > div {
@@ -107,7 +107,7 @@
   flex-direction: column;
   border: 1px solid var(--plant-line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -124,10 +124,10 @@
 
 .plant-hint, .plant-map-tag, .plant-asset-tag {
   pointer-events: none;
-  border: 1px solid #bdceca;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  background: #f7faf7ed;
-  color: #244244;
+  background: #f8fbfa;
+  color: var(--ink);
   padding: 3px 6px;
   font-size: 10px;
   white-space: nowrap;
@@ -143,6 +143,7 @@
 .plant-asset-tag {
   border-color: #b5a34c;
   background: #ffefb0;
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -171,7 +172,7 @@
   flex: 1;
   min-height: 0;
   padding: 13px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -229,7 +230,7 @@
   border: 1px solid var(--plant-line);
   border-radius: 4px;
   color: var(--plant-ink);
-  background: #f7faf9;
+  background: var(--surface-subtle);
 }
 
 .plant-checks {
@@ -239,21 +240,21 @@
 }
 
 .plant-checks input {
-  accent-color: #226b61;
+  accent-color: var(--primary);
 }
 
 .plant-inspector-body .plant-shortfall, .plant-inspector-body .plant-balanced {
   margin-bottom: 0;
   padding: 6px 8px;
   border-radius: 4px;
-  background: #faece4;
-  color: #78351b;
+  background: #fff0e7;
+  color: var(--warning);
   font-size: 12px;
 }
 
 .plant-inspector-body .plant-balanced {
-  background: #e8f2ea;
-  color: #23513a;
+  background: var(--mint);
+  color: var(--primary);
 }
 
 .plant-transport {
@@ -261,8 +262,8 @@
 }
 
 .plant-transport .plant-primary {
-  border-color: #22605b;
-  background: #225b56;
+  border-color: var(--primary);
+  background: var(--primary);
   color: #fff;
 }
 
@@ -280,4 +281,38 @@
 .signal-idle {
   background: #9cabb7;
   box-shadow: none;
+}
+
+.plant-operations {
+  display: grid;
+  gap: 7px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--plant-line);
+}
+
+.plant-operations p {
+  margin: 0 0 5px;
+}
+
+.plant-operation-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plant-operation-switch input {
+  accent-color: var(--primary);
+}
+
+.plant-operations .plant-applied-status {
+  font-size: .84rem;
+}
+
+.plant-field select {
+  max-width: 135px;
+}
+
+.plant-service-meters {
+  margin-top: 14px;
 }

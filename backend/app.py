@@ -9,7 +9,8 @@ from history import Recorder, csv_lines
 from chat import answer
 import os
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+from facilities import FacilityControls
 from engine import BALANCED_EQ_RETURN_GPM, BALANCED_PERMEATE_GPM, DEFAULT_WASTING_RATIO, Twin, Controls
 
 app=FastAPI(title='BNR-MBR Smart STP Digital Twin')
@@ -53,6 +54,13 @@ class Inputs(BaseModel):
     dt_s:float=Field(60,gt=0,le=3600)
     stream_type:Literal['custom','municipal','blackwater','greywater','kitchen','industrial','stormwater']='custom'
     aerobic_ph:float=Field(7.2,ge=0,le=14)
+    facility: FacilityControls | None = None
+
+    @model_validator(mode='after')
+    def validate_facility(self):
+        if self.facility is not None:
+            self.facility.validate()
+        return self
 
 class Compare(BaseModel):
     baseline:Inputs=Field(default_factory=Inputs)
